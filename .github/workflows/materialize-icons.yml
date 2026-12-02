@@ -1,0 +1,83 @@
+name: Materialize icons and enable Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Write PNG icons from committed base64
+        run: |
+          python3 - << 'PY'
+          import base64, pathlib
+          changed = False
+          for name in ("apple-touch-icon.png", "icon-192.png", "icon-512.png"):
+              src = pathlib.Path(name + ".b64")
+              if not src.exists():
+                  print("skip missing", src)
+                  continue
+              data = base64.b64decode(src.read_text().strip())
+              dest = pathlib.Path(name)
+              if not dest.exists() or dest.read_bytes() != data:
+                  dest.write_bytes(data)
+                  print("wrote", name, len(data))
+                  changed = True
+              else:
+                  print("ok", name, len(data))
+          pathlib.Path("/tmp/icons-changed").write_text("yes" if changed else "no")
+          PY
+      - name: Commit icons if they changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apple-touch-icon.png icon-192.png icon-512.png
+          if git diff --cached --quiet; then
+            echo "No icon changes"
+          else
+            git commit -m "Add PWA icons for the published Eli homework build."
+            git push
+          fi
+      - name: Enable GitHub Pages from the main branch root
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          code=$(curl -sS -o /tmp/pages.json -w "%{http_code}" \
+            -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages" \
+            -d '{"build_type":"legacy","source":{"branch":"main","path":"/"}}')
+          echo "POST /pages status=$code"
+          cat /tmp/pages.json
+          echo
+          if [ "$code" = "201" ] || [ "$code" = "409" ]; then
+            exit 0
+          fi
+          # If the site already exists, make sure source is main root.
+          code2=$(curl -sS -o /tmp/pages2.json -w "%{http_code}" \
+            -X PUT \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages" \
+            -d '{"build_type":"legacy","source":{"branch":"main","path":"/"}}')
+          echo "PUT /pages status=$code2"
+          cat /tmp/pages2.json
+          echo
+          case "$code$c$code2" in
+            201*|409*|200*) exit 0 ;;
+          esac
+          # Don't fail the job if only enablement is denied; files may still be published.
+          if [ "$code" = "403" ] || [ "$code2" = "403" ]; then
+            echo "Pages API permission denied; files are in main and enablement may need a follow-up."
+            exit 0
+          fi
+          exit 1
