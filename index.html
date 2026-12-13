@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Eli's Homework App</title>
     <meta name="description" content="Math, Science, and Reading &amp; English practice for Eli, with a grade record for parents." />
-    <meta name="theme-color" content="#2563EB" />
+    <meta name="theme-color" content="#6C4AB6" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -13,15 +13,36 @@
     <link rel="manifest" href="/eli-homework/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/eli-homework/icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/eli-homework/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" />
     <style>
+      :root {
+        --eli-primary: #6C4AB6;
+        --eli-primary-dark: #4E328E;
+        --eli-green: #2E7D46;
+        --eli-green-dark: #1E5931;
+        --eli-sky: #1F6FB2;
+        --eli-sky-dark: #165285;
+        --eli-gold: #F4B400;
+        --eli-gold-ink: #8A6400;
+        --eli-bg: #FFF8EC;
+        --eli-card: #FFFFFF;
+        --eli-ink: #1F2430;
+        --eli-miss: #B5560E;
+        --eli-font: "Nunito", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+      }
       html, body, #root {
         margin: 0;
         padding: 0;
         min-height: 100%;
+        background: var(--eli-bg);
+        color: var(--eli-ink);
+        font-family: var(--eli-font);
       }
       .eli-main-content {
-        padding: 20px 16px 96px;
-        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+        padding: 20px 16px 124px;
+        padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px));
       }
       .eli-cloud-pill-wrap {
         right: calc(12px + env(safe-area-inset-right, 0px));
@@ -43,8 +64,82 @@
           padding: 5px 8px !important;
         }
       }
+      /* V.2 Big chunky buttons with depth & press feedback */
+      .eli-btn {
+        border-radius: 18px;
+        min-height: 48px;
+        min-width: 48px;
+        transition: transform 0.1s ease, box-shadow 0.1s ease;
+      }
+      .eli-btn:not(:disabled):active {
+        transform: translateY(3px);
+      }
+      @media (hover: hover) {
+        .eli-btn:not(:disabled):hover {
+          transform: translateY(-1px);
+        }
+      }
+      button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
+        outline: 3px solid var(--eli-sky);
+        outline-offset: 2px;
+      }
+      /* V.7 Responsive grids */
+      .eli-home-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .eli-topic-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      @media (min-width: 720px) {
+        .eli-topic-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      /* V.5 Micro-animations */
+      @keyframes eli-bounce {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.06); }
+        100% { transform: scale(1); }
+      }
+      @keyframes eli-shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-6px); }
+        75% { transform: translateX(6px); }
+      }
+      @keyframes eli-confetti-fall {
+        0% { transform: translateY(-12px) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(160px) rotate(320deg); opacity: 0; }
+      }
+      @keyframes eli-train-slide {
+        0% { transform: translateX(-18px); }
+        100% { transform: translateX(0); }
+      }
+      .eli-anim-bounce { animation: eli-bounce 0.45s ease; }
+      .eli-anim-shake { animation: eli-shake 0.35s ease; }
+      .eli-anim-confetti { animation: eli-confetti-fall 1.6s ease-out forwards; }
+      .eli-anim-train { animation: eli-train-slide 0.7s ease-out; }
+      .eli-anim-off .eli-anim-bounce,
+      .eli-anim-off .eli-anim-shake,
+      .eli-anim-off .eli-anim-confetti,
+      .eli-anim-off .eli-anim-train {
+        animation: none !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .eli-anim-bounce,
+        .eli-anim-shake,
+        .eli-anim-confetti,
+        .eli-anim-train,
+        .eli-btn {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
     </style>
-    <script type="module" crossorigin src="/eli-homework/assets/index-Cnvvly_s.js"></script>
+    <script type="module" crossorigin src="/eli-homework/assets/index-wPrnoSXs.js"></script>
   </head>
   <body>
     <div id="root"></div>
