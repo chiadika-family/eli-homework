@@ -16,11 +16,42 @@ self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
+const MAX_HASHED_ASSETS = 40;
+
+function pruneStaleHashedAssets() {
+  const shellKey = new URL(BASE_PATH, self.location.origin).href;
+  return caches.open(CACHE_NAME).then((cache) =>
+    Promise.all([cache.keys(), cache.match(shellKey)]).then(([reqs, shellRes]) => {
+      const hashedReqs = reqs.filter((req) => {
+        try {
+          return HASHED_ASSET_RE.test(new URL(req.url).pathname);
+        } catch {
+          return false;
+        }
+      });
+      if (hashedReqs.length <= MAX_HASHED_ASSETS) return;
+      const readShell = shellRes ? shellRes.text().catch(() => "") : Promise.resolve("");
+      return readShell.then((html) => {
+        const refMatches = html ? (html.match(/\/eli-homework\/assets\/[^"'\s)>]+/g) || []) : [];
+        const referenced = new Set(refMatches);
+        const excess = hashedReqs.length - MAX_HASHED_ASSETS;
+        const toDelete = [];
+        for (let i = 0; i < hashedReqs.length && toDelete.length < excess; i++) {
+          const req = hashedReqs[i];
+          if (!referenced.has(new URL(req.url).pathname)) toDelete.push(req);
+        }
+        return Promise.all(toDelete.map((req) => cache.delete(req)));
+      });
+    })
+  ).catch(() => undefined);
+}
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => pruneStaleHashedAssets())
   );
 });
 
